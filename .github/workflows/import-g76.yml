@@ -1,0 +1,45 @@
+name: Import G76 Calculator
+
+on:
+  push:
+    paths:
+      - '.github/workflows/import-g76.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import-site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch current G76 site from Vercel
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -f cookies.txt
+          curl -fL -c cookies.txt -b cookies.txt 'https://g76-calculator.vercel.app/?_vercel_share=FZFhN7tYn7JXTc62LqS8310LIeXszpMt' -o index.html
+          curl -fL -c cookies.txt -b cookies.txt 'https://g76-calculator.vercel.app/g76-inch.html' -o g76-inch.html
+          curl -fL -c cookies.txt -b cookies.txt 'https://g76-calculator.vercel.app/tap-drill.html' -o tap-drill.html
+          curl -fL -c cookies.txt -b cookies.txt 'https://g76-calculator.vercel.app/tap-inch.html' -o tap-inch.html
+          rm -f cookies.txt
+
+          for f in index.html g76-inch.html tap-drill.html tap-inch.html; do
+            test -s "$f"
+            grep -qi '<html' "$f"
+          done
+
+      - name: Commit imported site
+        shell: bash
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.html g76-inch.html tap-drill.html tap-inch.html
+          if git diff --cached --quiet; then
+            echo 'No changes to commit.'
+          else
+            git commit -m 'Import G76 calculator site'
+            git push
+          fi
